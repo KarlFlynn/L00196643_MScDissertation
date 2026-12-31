@@ -1,0 +1,158 @@
+standard:
+  id: NDCSS
+  title: Network Device Configuration & Security Standard
+   applies_to: Cisco IOS switches (core and access) at US-HQ-Boston and EMEA-HQ-Dublin
+
+parameters:
+  hostname_pattern: '^(BOS|DUB)-SW[CA]\d{2}$'
+  mgmt_vlan: 99
+  user_vlan: 10
+  native_vlan: 999
+  discard_vlan: 1000
+  vty_acl_name: VTY-MGT-IN
+  domain_name: GLOBALINC.local
+  ntp_servers: [10.0.100.10, 10.0.100.11]
+  syslog_host: 10.0.100.10
+  max_exec_timeout_minutes: 10
+
+controls:
+  - id: CSS-001
+    title: Hostname naming convention
+    severity: Low
+    category: Configuration
+    requirement: The device hostname must match the pattern ^(BOS|DUB)-SW[CA]\d{2}$ (BOS = US-HQ-Boston, DUB = EMEA-HQ-Dublin; SWC = core, SWA = access; e.g. DUB-SWA03).
+    rationale: Consistent naming supports inventory, monitoring and incident response.
+
+  - id: CSS-002
+    title: Password encryption service
+    severity: Medium
+    category: Security
+    requirement: "'service password-encryption' must be enabled."
+    rationale: Prevents type-0 (clear text) passwords being displayed in the configuration.
+
+  - id: CSS-003
+    title: Enable secret only
+    severity: High
+    category: Security
+    requirement: "An 'enable secret' must be configured and 'enable password' must NOT be configured."
+    rationale: enable password uses weak or reversible encryption.
+
+  - id: CSS-004
+    title: Local accounts use secrets
+    severity: High
+    category: Security
+    requirement: "Every local 'username' must be defined with 'secret'. No username may use 'password'."
+    rationale: username ... password is stored as type 0 or reversible type 7.
+
+  - id: CSS-005
+    title: AAA with local authentication
+    severity: High
+    category: Security
+    requirement: "'aaa new-model' and 'aaa authentication login default local' must be configured."
+    rationale: Centralises and enforces authentication on all lines.
+
+  - id: CSS-006
+    title: SSH version 2 only
+    severity: High
+    category: Security
+    requirement: "'ip ssh version 2' must be configured."
+    rationale: SSHv1 is cryptographically broken. Without this line IOS runs SSH 1.99 (v1 and v2).
+
+  - id: CSS-007
+    title: VTY transport restricted to SSH
+    severity: High
+    category: Security
+    requirement: "Every 'line vty' block must contain 'transport input ssh' (SSH only). telnet or all is not permitted."
+    rationale: Telnet transmits credentials in clear text.
+
+  - id: CSS-008
+    title: VTY access restricted by ACL
+    severity: High
+    category: Security
+    requirement: "Every 'line vty' block must contain 'access-class VTY-MGT-IN in', and standard ACL VTY-MGT-IN must exist."
+    rationale: Restricts management access to the management subnet.
+
+  - id: CSS-009
+    title: Session idle timeout
+    severity: Medium
+    category: Security
+    requirement: "Console and all VTY lines must have an exec-timeout greater than 0 and no more than 10 minutes. 'exec-timeout 0 0' (never) is not permitted."
+    rationale: Idle sessions can be hijacked.
+    notes: "IOS default is 10 minutes and is not displayed in the running configuration, so a line with no exec-timeout statement is compliant."
+
+  - id: CSS-010
+    title: HTTP/HTTPS server disabled
+    severity: High
+    category: Security
+    requirement: "'ip http server' and 'ip http secure-server' must not be enabled."
+    rationale: Removes an unnecessary management attack surface.
+
+  - id: CSS-011
+    title: Login banner
+    severity: Low
+    category: Configuration
+    requirement: "A 'banner login' warning against unauthorised access must be configured."
+    rationale: Legal notice required before authentication.
+
+  - id: CSS-012
+    title: NTP servers
+    severity: Medium
+    category: Configuration
+    requirement: "Both approved NTP servers must be configured: 'ntp server 10.0.100.10' and 'ntp server 10.0.100.11'."
+    rationale: Accurate time is required for log correlation and certificates.
+
+  - id: CSS-013
+    title: Logging
+    severity: Medium
+    category: Configuration
+    requirement: "'logging host 10.0.100.10' must be configured and local 'logging buffered' must be enabled."
+    rationale: Ensures events are retained locally and centrally.
+
+  - id: CSS-014
+    title: Log timestamps
+    severity: Low
+    category: Configuration
+    requirement: "'service timestamps log datetime msec' must be configured."
+    rationale: Precise timestamps are needed for correlation.
+
+  - id: CSS-015
+    title: No SNMP community strings
+    severity: High
+    category: Security
+    requirement: "No 'snmp-server community' statements may exist (SNMPv1/v2c is prohibited; only SNMPv3 is allowed)."
+    rationale: Community strings are sent in clear text; RW communities allow configuration changes.
+
+  - id: CSS-016
+    title: Unused interfaces disabled
+    severity: Medium
+    category: Security
+    requirement: "Every interface with description UNUSED must be 'shutdown', in 'switchport mode access' and 'switchport access vlan 1000' (VLAN 1000 DISCARD). Every physical interface that is not shut down must have a description that identifies its role."
+    rationale: Prevents unauthorised devices connecting to idle ports.
+
+  - id: CSS-017
+    title: Edge port protection
+    severity: Medium
+    category: Security
+    requirement: "Every in-use user access port (description beginning USER) must have 'spanning-tree portfast' (displayed as 'spanning-tree portfast' or 'spanning-tree portfast edge') and 'spanning-tree bpduguard enable'."
+    rationale: Stops rogue switches from influencing the spanning tree.
+
+  - id: CSS-018
+    title: Trunk hardening
+    severity: Medium
+    category: Security
+    requirement: "Every trunk ('switchport mode trunk') must have 'switchport trunk native vlan 999' (VLAN 999 NATIVE), an explicit 'switchport trunk allowed vlan' list, and 'switchport nonegotiate'."
+    rationale: Mitigates VLAN hopping and DTP abuse.
+
+  - id: CSS-019
+    title: VTP transparent mode
+    severity: Medium
+    category: Configuration
+    requirement: "'vtp mode transparent' must be configured."
+    rationale: Prevents accidental VLAN database overwrite. VTP server mode is the default and is not shown in the running configuration.
+
+  - id: CSS-020
+    title: Rapid PVST+
+    severity: Low
+    category: Configuration
+    requirement: "'spanning-tree mode rapid-pvst' must be configured."
+    rationale: Faster convergence; organisational standard.
